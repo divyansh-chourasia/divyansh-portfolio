@@ -12,9 +12,11 @@ Then open `http://127.0.0.1:8765/`.
 
 It starts on About. The pages are About, Experience, Projects, Skills, Education, and Resume. The top bar lists About, Experience, Projects, Skills, and Resume. Education sits in the left column with the other sidebar links. On a small screen the top links hide, that column turns into a row, and About shows up there.
 
-Connect opens a dialog with email, phone, and LinkedIn.
+Each page has its own address, such as `#projects`, so Back, Forward, and refresh keep the page, and a link can open straight onto one.
 
-The résumé page previews the file in a frame and offers a download. Both use the Google Drive link in `content/resume.json`. Share on the résumé opens a box with that file's Drive view link, and Copy link copies it. Share in the top bar copies the page address, without a query string.
+Connect opens a dialog with email, phone, and LinkedIn. Escape closes it.
+
+The résumé page previews the file in a frame and offers a download. Both use the Google Drive link in `content/resume.json`. Share on the résumé opens a box with that file's Drive view link, and Copy link copies it. Share in the top bar copies the site address, without a query string or a `#page`.
 
 The theme button switches light and dark. The page starts light, and the choice lasts until a reload.
 
