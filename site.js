@@ -48,9 +48,20 @@ let shareLabel = "Share";
 /* Switching pages                                                     */
 /* ------------------------------------------------------------------ */
 
+/* The page named in the address, such as #projects. About if none or unknown. */
+const viewFromHash = () => {
+  const id = location.hash.slice(1);
+  return id && document.querySelector(".view#" + CSS.escape(id)) ? id : "about";
+};
+
 /* Show one section, highlight its button, and jump back to the top.
-   A section is visible only when it has the class "on". */
-function showView(id) {
+   A section is visible only when it has the class "on".
+   The address gets #id, so Back, refresh, and a shared link keep the page. */
+function showView(id, updateAddress = true) {
+  if (updateAddress && location.hash !== "#" + id) {
+    history.pushState(null, "", "#" + id);
+  }
+
   document.querySelectorAll(".view").forEach((view) => {
     view.classList.toggle("on", view.id === id);
   });
@@ -96,6 +107,17 @@ $("#connectModal").onclick = (event) => {
     event.currentTarget.classList.remove("on");
   }
 };
+
+/* Back and Forward move between pages without reloading. */
+window.addEventListener("popstate", () => {
+  if (content.profile) showView(viewFromHash(), false);
+});
+
+/* Escape closes whichever dialog is open. */
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
+  document.querySelectorAll(".veil.on").forEach((veil) => veil.classList.remove("on"));
+});
 
 
 /* ------------------------------------------------------------------ */
@@ -178,8 +200,8 @@ function openShareBox(url, title, note) {
   $("#shareModal").classList.add("on");
 }
 
-/* Drop ?v=... so the copied link is the clean page address. */
-const shareLink = () => location.href.split("?")[0];
+/* The clean page address: no ?v=... and no #page, so #admin is never shared. */
+const shareLink = () => location.origin + location.pathname;
 
 const setShareText = (text) => {
   $("#shareText").textContent = text;
@@ -595,6 +617,10 @@ function renderSkills() {
     button.onclick = () => {
       selectedSkill = button.dataset.skill;
       renderSkills();
+
+      /* The list was redrawn, so put focus back on the same pill. */
+      const again = list.querySelector(`[data-skill="${CSS.escape(selectedSkill)}"]`);
+      if (again) again.focus({ preventScroll: true });
       scrollSkillDetail();
       syncToTop();
     };
@@ -710,10 +736,15 @@ async function boot() {
     "connect"
   ];
 
+  /* A file that is missing or is not valid JSON names itself in the error. */
   const loaded = await Promise.all(names.map(async (name) => {
-    const response = await fetch("content/" + name + ".json", { cache: "no-store" });
-    if (!response.ok) throw new Error(name);
-    return [name, await response.json()];
+    try {
+      const response = await fetch("content/" + name + ".json", { cache: "no-store" });
+      if (!response.ok) throw new Error();
+      return [name, await response.json()];
+    } catch {
+      throw new Error("content/" + name + ".json");
+    }
   }));
 
   content = Object.fromEntries(loaded);
@@ -731,7 +762,13 @@ async function boot() {
   renderConnect();
 
   applyDrive(currentDrive());
-  showView(location.hash === "#admin" ? "admin" : "about");
+  showView(viewFromHash(), false);
 }
 
-boot();
+/* If the content cannot load, say so instead of leaving a blank page. */
+boot().catch((error) => {
+  console.error(error);
+  $("#aboutMain").innerHTML = `
+    <p class="ah-bio">The page could not load ${esc(error.message || "its content")}.
+    Check that the file exists and is valid JSON, and that the site is opened through a web server.</p>`;
+});
